@@ -44,7 +44,7 @@ export default function Controls({ id, sidecar, detectedStatus, subtitleOverride
   return (
     <div className="player-layout">
       <div className="playback">
-        <video ref={player} controls playsInline preload="metadata" src={`/api/stream/${id}`}>
+        <video ref={player} controls muted playsInline preload="metadata" src={`/api/stream/${id}`}>
           {sidecar && <track kind="subtitles" label={sidecar} src={`/api/videos/${id}/subtitle`} default />}
         </video>
         <label className="speed">Playback speed<select defaultValue="1" onChange={(event) => {

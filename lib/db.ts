@@ -109,7 +109,7 @@ export function saveScan(videos: ScanVideo[], removed: string[]) {
   }
 }
 
-export function listVideos(params: URLSearchParams, options: { relatedTo?: Pick<Video, 'id' | 'folder'>; collectionId?: string } = {}) {
+export function listVideos(params: URLSearchParams, options: { relatedTo?: Pick<Video, 'id' | 'folder' | 'filename'>; collectionId?: string } = {}) {
   const { relatedTo, collectionId } = options;
   const filters = ['root = ?'];
   const values: SQLInputValue[] = [libraryRoot];
@@ -154,8 +154,12 @@ export function listVideos(params: URLSearchParams, options: { relatedTo?: Pick<
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const requestedPage = Number(params.get('page'));
   const page = Number.isSafeInteger(requestedPage) ? Math.min(Math.max(1, requestedPage), pages) : 1;
-  const items = db().prepare(`SELECT * FROM videos WHERE ${where} ORDER BY ${sort} ${order} NULLS LAST, id LIMIT ? OFFSET ?`)
-    .all(...values, pageSize, (page - 1) * pageSize).map((row) => decode(row as unknown as VideoRow));
+  const orderBy = relatedTo
+    ? '(filename COLLATE NOCASE, id) < (?, ?), filename COLLATE NOCASE, id'
+    : `${sort} ${order} NULLS LAST, id`;
+  const orderValues = relatedTo ? [relatedTo.filename, relatedTo.id] : [];
+  const items = db().prepare(`SELECT * FROM videos WHERE ${where} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)
+    .all(...values, ...orderValues, pageSize, (page - 1) * pageSize).map((row) => decode(row as unknown as VideoRow));
   return { items, total, page, pageSize, pages };
 }
 
