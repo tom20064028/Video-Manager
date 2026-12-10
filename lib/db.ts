@@ -89,9 +89,10 @@ export function listVideos(params: URLSearchParams) {
     filters.push('instr(lower(filename), lower(?)) > 0');
     values.push(q);
   }
-  if (params.has('folder')) {
+  const folder = params.get('folder');
+  if (folder) {
     filters.push('folder = ?');
-    values.push(params.get('folder'));
+    values.push(folder === '~root' ? '' : folder);
   }
   const subtitle = params.get('subtitle');
   if (subtitle) {

@@ -11,14 +11,12 @@ export default async function Library({ searchParams }: {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(await searchParams)) {
     if (typeof value === 'string' && value) params.set(key, value);
-    if (key === 'folder' && value === '~root') params.set(key, '');
   }
   const stats = getStats();
   const { items, total, page, pages } = listVideos(params);
-  const folderValue = params.has('folder') ? params.get('folder') || '~root' : '';
+  const folderValue = params.get('folder') ?? '';
   function pageUrl(number: number) {
     const query = new URLSearchParams(params);
-    if (query.get('folder') === '') query.set('folder', '~root');
     query.set('page', String(number));
     return '/?' + query;
   }
