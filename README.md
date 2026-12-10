@@ -20,7 +20,7 @@ npm run build
 npx next start --hostname 0.0.0.0 --port 3006
 ```
 
-Open http://localhost:3006 and choose **Manage** → **Scan library**. For development, use `npm run dev -- --port 3006`.
+Open http://localhost:3006 and choose **Manage** → **Scan**. For development, use `npm run dev -- --port 3006`.
 
 ## Windows (PowerShell)
 
@@ -38,7 +38,7 @@ npm.cmd run build
 npx.cmd next start --hostname 0.0.0.0 --port 3006
 ```
 
-Open http://localhost:3006 and choose **Manage** → **Scan library**. To use the sample library in Windows, omit the `LIBRARY_ROOT` assignment or clear it with `Remove-Item Env:LIBRARY_ROOT -ErrorAction SilentlyContinue`. For development, use `npm.cmd run dev -- --port 3006`.
+Open http://localhost:3006 and choose **Manage** → **Scan**. To use the sample library in Windows, omit the `LIBRARY_ROOT` assignment or clear it with `Remove-Item Env:LIBRARY_ROOT -ErrorAction SilentlyContinue`. For development, use `npm.cmd run dev -- --port 3006`.
 
 ## Subtitle status
 
