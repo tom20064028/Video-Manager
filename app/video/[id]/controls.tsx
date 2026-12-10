@@ -10,24 +10,34 @@ export default function Controls({ id, sidecar, watched, detectedStatus, subtitl
   const lastSaved = useRef(-1);
   const lastSent = useRef({ seconds: lastPosition, time: 0 });
   const hasPlayback = useRef(false);
+  const initialized = useRef(false);
   const [flags, setFlags] = useState({ watched, subtitleOverride });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const key = 'video-manager:v1:position:' + id;
 
-  function resume(video: HTMLVideoElement) {
-    let position = lastPosition;
-    if (position === null) {
-      try {
-        position = Number(localStorage.getItem(key));
-      } catch {
-        // Browser storage can be unavailable.
+  useEffect(() => {
+    const video = player.current;
+    if (!video) return;
+    function resume() {
+      if (initialized.current) return;
+      initialized.current = true;
+      let position = lastPosition;
+      if (position === null) {
+        try {
+          position = Number(localStorage.getItem(key));
+        } catch {
+          // Browser storage can be unavailable.
+        }
+      }
+      if (video && position !== null && position > 0 && position < video.duration) {
+        video.currentTime = position;
       }
     }
-    if (position !== null && position > 0 && position < video.duration) {
-      video.currentTime = position;
-    }
-  }
+    if (video.readyState >= HTMLMediaElement.HAVE_METADATA) resume();
+    else video.addEventListener('loadedmetadata', resume, { once: true });
+    return () => video.removeEventListener('loadedmetadata', resume);
+  }, [key, lastPosition]);
 
   const savePosition = useCallback((video: HTMLVideoElement, immediate = false) => {
     if (!hasPlayback.current || !Number.isFinite(video.duration)) return;
@@ -96,7 +106,6 @@ export default function Controls({ id, sidecar, watched, detectedStatus, subtitl
   return (
     <>
       <video ref={player} controls playsInline preload="metadata" src={`/api/stream/${id}`}
-        onLoadedMetadata={(event) => resume(event.currentTarget)}
         onPlay={() => { hasPlayback.current = true; }}
         onSeeking={() => { hasPlayback.current = true; }}
         onSeeked={(event) => savePosition(event.currentTarget, true)}
