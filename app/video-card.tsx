@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { durationText, labels, sizeText, type Video } from '@/lib/model';
 
-export default function VideoCard({ video, selection, supplement }: { video: Pick<Video, 'id' | 'filename' | 'folder' | 'size' | 'duration' | 'watched' | 'subtitleStatus'>; selection?: React.ReactNode; supplement?: React.ReactNode }) {
+export default function VideoCard({ video, selection, supplement }: { video: Pick<Video, 'id' | 'filename' | 'folder' | 'size' | 'duration' | 'subtitleStatus'>; selection?: React.ReactNode; supplement?: React.ReactNode }) {
   const [frame, setFrame] = useState<number | null>(null);
   const previewing = frame !== null;
 
@@ -27,7 +27,7 @@ export default function VideoCard({ video, selection, supplement }: { video: Pic
         </div>
         <div className="card-body">
           <p className="card-title">{video.filename}</p>
-          <p className="card-meta">{video.folder || 'Library root'} · {durationText(video.duration)} · {sizeText(video.size)}{video.watched ? ' · Watched' : ''}</p>
+          <p className="card-meta">{video.folder || 'Library root'} · {durationText(video.duration)} · {sizeText(video.size)}</p>
         </div>
       </Link>
       {supplement}

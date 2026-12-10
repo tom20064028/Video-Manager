@@ -24,8 +24,8 @@ export default async function Player({ params }: { params: Promise<{ id: string 
     <AppShell stats={getStats()} active="Library">
       <main className="content player-page">
         <Link href="/" className="back-link">← Back to library</Link>
-        <Controls key={id} id={id} sidecar={video.sidecar} watched={video.watched} detectedStatus={video.detectedStatus}
-          subtitleOverride={video.subtitleOverride} lastPosition={video.lastPosition}
+        <Controls key={id} id={id} sidecar={video.sidecar} detectedStatus={video.detectedStatus}
+          subtitleOverride={video.subtitleOverride}
           heading={
             <header className="video-heading">
               <h1>{video.filename}</h1>

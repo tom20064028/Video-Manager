@@ -77,7 +77,6 @@ export default async function Library({ searchParams }: {
   ] as const;
   const indicators = [
     ['Total videos', stats.totalVideos.toLocaleString()],
-    ['Watched', stats.watchedVideos.toLocaleString()],
     ['Needs visual check', stats.counts['needs-visual-check'].toLocaleString()],
     ['Total size', sizeText(stats.totalSize)],
     ['Duplicate groups', stats.duplicateGroups.toLocaleString()],
@@ -115,7 +114,7 @@ export default async function Library({ searchParams }: {
           </section>
         ) : <>
           {kpis}
-          <RandomPick key={folderValue} folder={folderValue} />
+          <RandomPick key={`random-pick:${folderValue}`} folder={folderValue} />
           <nav className="subtitle-chips" aria-label="Filter by subtitle status">
             {chips.map(([status, label, count]) => {
               const query = new URLSearchParams(params);
@@ -133,8 +132,8 @@ export default async function Library({ searchParams }: {
 
           <p className="results">{total.toLocaleString()} {total === 1 ? 'video' : 'videos'}</p>
           {items.length === 0 ? <p className="empty">{stats.totalVideos ? 'No videos match these filters.' : <>Scan from <Link className="back-link" href="/health">Manage</Link> to add your MP4 files.</> }</p> : (
-            <VideoGrid key={params.toString()} videos={items.map(({ id, filename, folder, size, duration, watched, subtitleStatus }) =>
-              ({ id, filename, folder, size, duration, watched, subtitleStatus }))} />
+            <VideoGrid key={`video-grid:${params.toString()}`} videos={items.map(({ id, filename, folder, size, duration, subtitleStatus }) =>
+              ({ id, filename, folder, size, duration, subtitleStatus }))} />
           )}
           {recent.length > 0 && (
             <section className="library-section" aria-labelledby="recent-heading">

@@ -22,7 +22,7 @@ export default function RandomPick({ folder }: { folder: string }) {
         if (!response.ok) throw new Error('Could not pick a video');
         const video: PickedVideo | null = await response.json();
         setPicked(video);
-        if (!video) setMessage('No unwatched videos in this selection.');
+        if (!video) setMessage('No videos in this selection.');
       } catch {
         setMessage('Could not pick a video.');
       }
@@ -34,7 +34,7 @@ export default function RandomPick({ folder }: { folder: string }) {
       <div className="inline-controls">
         <button type="button" disabled={pending} onClick={pick}>今晚睇咩</button>
         {folder && (
-          <label className="watched">
+          <label className="checkbox-label">
             <input type="checkbox" checked={limit} onChange={(event) => setLimit(event.currentTarget.checked)} />
             Only {folder === '~root' ? 'the library root' : folder}
           </label>

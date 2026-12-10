@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { type Override, type Video } from '@/lib/model';
 
-type CardVideo = Pick<Video, 'id' | 'filename' | 'folder' | 'size' | 'duration' | 'watched' | 'subtitleStatus'>;
+type CardVideo = Pick<Video, 'id' | 'filename' | 'folder' | 'size' | 'duration' | 'subtitleStatus'>;
 
 export default function VideoGrid({ videos }: { videos: CardVideo[] }) {
   const router = useRouter();
@@ -29,12 +29,10 @@ export default function VideoGrid({ videos }: { videos: CardVideo[] }) {
     if (!ids.length || !action) return;
     setBusy(true);
     setResult('');
-    const flags = action === 'watched' || action === 'unwatched'
-      ? { watched: action === 'watched' }
-      : { subtitleOverride: action === 'automatic' ? null : action as Override };
+    const subtitleOverride = action === 'automatic' ? null : action as Override;
     try {
       const response = await fetch('/api/videos/bulk-flag', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids, ...flags }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids, subtitleOverride }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? 'Could not update selected videos');
@@ -51,7 +49,7 @@ export default function VideoGrid({ videos }: { videos: CardVideo[] }) {
   return (
     <>
       <form onSubmit={apply} className="bulk-bar">
-        <label className="watched">
+        <label className="checkbox-label">
           <input type="checkbox" checked={ids.length === videos.length} disabled={busy}
             onChange={(event) => setSelected(event.currentTarget.checked ? new Set(videos.map((video) => video.id)) : new Set())} />
           Select this page ({ids.length} selected)
@@ -59,7 +57,6 @@ export default function VideoGrid({ videos }: { videos: CardVideo[] }) {
         <label className="bulk-action"><span className="sr-only">Bulk action</span>
           <select value={action} disabled={busy} onChange={(event) => setAction(event.currentTarget.value)}>
             <option value="">Bulk action</option>
-            <option value="watched">Mark watched</option><option value="unwatched">Mark unwatched</option>
             <option value="subtitled">Has subtitles</option><option value="no-subtitles">No subtitles</option>
             <option value="automatic">Automatic subtitle status</option>
           </select>

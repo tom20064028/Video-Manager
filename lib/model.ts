@@ -31,11 +31,9 @@ export interface Video {
   tags: string[];
   rating: number | null;
   fileHash: string | null;
-  lastPosition: number | null;
   detectedStatus: DetectedStatus;
   evidence: { streams: Stream[]; sidecars: string[] };
   sidecar: string | null;
-  watched: boolean;
   subtitleOverride: Override | null;
   subtitleStatus: DetectedStatus | Override;
 }

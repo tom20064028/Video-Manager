@@ -57,7 +57,6 @@ export default function Health() {
       <section className="stats-panel mt-4" aria-label="Health totals">
         <dl className="totals health-totals">
           <div><dt>Subtitle coverage</dt><dd>{percent(covered)}</dd></div>
-          <div><dt>Watched</dt><dd>{percent(stats.totalWatched)}</dd></div>
           <div><dt>Total size</dt><dd>{sizeText(stats.totalSize)}</dd></div>
           <div><dt>Total duration</dt><dd>{durationText(stats.totalDuration)}</dd></div>
           <div><dt>Needs visual check</dt><dd>{stats.counts['needs-visual-check'].toLocaleString()}</dd></div>

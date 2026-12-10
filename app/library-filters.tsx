@@ -2,7 +2,7 @@
 
 import { useState, type ChangeEvent } from 'react';
 
-type FilterName = 'folder' | 'tag' | 'watched' | 'sort' | 'order';
+type FilterName = 'folder' | 'tag' | 'sort' | 'order';
 
 export default function LibraryFilters({ query, folders, tags }: { query: string; folders: string[]; tags: string[] }) {
   const [draft, setDraft] = useState<{ query: string; edits: Partial<Record<FilterName, string>> }>({ query, edits: {} });
@@ -27,9 +27,6 @@ export default function LibraryFilters({ query, folders, tags }: { query: string
       <label>Folder<select {...field('folder')}>
         <option value="">All folders</option>
         {folders.map((folder) => <option key={folder} value={folder || '~root'}>{folder || 'Library root'}</option>)}
-      </select></label>
-      <label>Watched<select {...field('watched')}>
-        <option value="">All videos</option><option value="true">Watched</option><option value="false">Unwatched</option>
       </select></label>
       <label>Tag<select {...field('tag')}>
         <option value="">All tags</option>

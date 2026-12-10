@@ -6,8 +6,8 @@ import { dataDir, libraryRoot } from './files';
 import { groupDuplicates, type DuplicateMember } from './duplicates';
 import { statuses, type Override, type Video } from './model';
 
-type VideoRow = Omit<Video, 'evidence' | 'watched' | 'subtitleStatus' | 'tags'> & { evidence: string; watched: number; tags: string };
-export type ScanVideo = Omit<Video, 'watched' | 'subtitleOverride' | 'subtitleStatus' | 'lastPosition' | 'firstSeen' | 'tags' | 'rating'>;
+type VideoRow = Omit<Video, 'evidence' | 'subtitleStatus' | 'tags'> & { evidence: string; tags: string; watched?: number; lastPosition?: number | null };
+export type ScanVideo = Omit<Video, 'subtitleOverride' | 'subtitleStatus' | 'firstSeen' | 'tags' | 'rating'>;
 let instance: DatabaseSync;
 
 export function db() {
@@ -24,7 +24,7 @@ export function db() {
       duration REAL NOT NULL, width INTEGER, height INTEGER, videoCodec TEXT,
       audioCodec TEXT, modified REAL NOT NULL, detectedStatus TEXT NOT NULL,
       evidence TEXT NOT NULL, sidecar TEXT, watched INTEGER NOT NULL DEFAULT 0,
-      subtitleOverride TEXT, fileHash TEXT, lastPosition REAL
+      subtitleOverride TEXT, fileHash TEXT
     );
     CREATE INDEX IF NOT EXISTS videos_root ON videos(root);
     CREATE TABLE IF NOT EXISTS collections (
@@ -42,7 +42,6 @@ export function db() {
   try {
     const columns = new Set(connection.prepare('PRAGMA table_info(videos)').all().map((row) => row.name));
     if (!columns.has('fileHash')) connection.exec('ALTER TABLE videos ADD COLUMN fileHash TEXT');
-    if (!columns.has('lastPosition')) connection.exec('ALTER TABLE videos ADD COLUMN lastPosition REAL');
     if (!columns.has('firstSeen')) connection.exec('ALTER TABLE videos ADD COLUMN firstSeen INTEGER');
     if (!columns.has('tags')) connection.exec("ALTER TABLE videos ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'");
     if (!columns.has('rating')) connection.exec('ALTER TABLE videos ADD COLUMN rating INTEGER CHECK (rating BETWEEN 1 AND 5)');
@@ -58,12 +57,11 @@ export function db() {
   return connection;
 }
 
-function decode(row: VideoRow): Video {
+function decode({ watched: _watched, lastPosition: _lastPosition, ...row }: VideoRow): Video {
   return {
     ...row,
     evidence: JSON.parse(row.evidence),
     tags: JSON.parse(row.tags),
-    watched: Boolean(row.watched),
     subtitleStatus: row.subtitleOverride ?? row.detectedStatus,
   };
 }
@@ -73,10 +71,8 @@ export function getVideo(id: string) {
   return row ? decode(row as unknown as VideoRow) : null;
 }
 
-export function saveFlags(id: string, watched?: boolean, override?: Override | null) {
-  db().prepare(`UPDATE videos SET watched = coalesce(?, watched),
-    subtitleOverride = CASE WHEN ? THEN ? ELSE subtitleOverride END
-    WHERE root = ? AND id = ?`).run(watched === undefined ? null : Number(watched), Number(override !== undefined), override ?? null, libraryRoot, id);
+export function saveFlags(id: string, override: Override | null) {
+  db().prepare('UPDATE videos SET subtitleOverride = ? WHERE root = ? AND id = ?').run(override, libraryRoot, id);
   return getVideo(id);
 }
 
@@ -147,11 +143,6 @@ export function listVideos(params: URLSearchParams, options: { relatedTo?: Pick<
     filters.push('coalesce(subtitleOverride, detectedStatus) = ?');
     values.push(subtitle);
   }
-  const watched = params.get('watched');
-  if (watched === 'true' || watched === 'false') {
-    filters.push('watched = ?');
-    values.push(Number(watched === 'true'));
-  }
   const requestedSort = params.get('sort');
   const sort = requestedSort === 'rating' ? 'rating' : requestedSort === 'modifiedTime' ? 'modified'
     : requestedSort === 'duration' || requestedSort === 'size' || requestedSort === 'modified' ? requestedSort
@@ -170,7 +161,7 @@ export function listVideos(params: URLSearchParams, options: { relatedTo?: Pick<
 
 export function getStats() {
   const totals = db().prepare(`SELECT count(*) AS totalVideos, coalesce(sum(size), 0) AS totalSize,
-    coalesce(sum(duration), 0) AS totalDuration, coalesce(sum(watched), 0) AS totalWatched FROM videos WHERE root = ?`).get(libraryRoot);
+    coalesce(sum(duration), 0) AS totalDuration FROM videos WHERE root = ?`).get(libraryRoot);
   const counts = Object.fromEntries(statuses.map((status) => [status, 0]));
   const groups = db().prepare(`SELECT coalesce(subtitleOverride, detectedStatus) AS status, count(*) AS count
     FROM videos WHERE root = ? GROUP BY status`).all(libraryRoot);
@@ -182,8 +173,6 @@ export function getStats() {
     totalSize: Number(totals?.totalSize),
     totalDuration: Number(totals?.totalDuration),
     counts,
-    watchedVideos: Number(totals?.totalWatched),
-    totalWatched: Number(totals?.totalWatched),
     totalNeedsVisualCheck: counts['needs-visual-check'],
     duplicateGroups: duplicateGroups().length,
     folders: folderCounts.map(({ folder }) => folder),
@@ -203,20 +192,13 @@ export function allVideos() {
     .all(libraryRoot).map((row) => decode(row as unknown as VideoRow));
 }
 
-export function savePosition(id: string, position: number) {
-  const row = db().prepare(`UPDATE videos SET lastPosition = CASE WHEN duration > 0 THEN min(duration, ?) ELSE ? END
-    WHERE root = ? AND id = ? RETURNING lastPosition`).get(position, position, libraryRoot, id);
-  return row ? Number(row.lastPosition) : null;
-}
-
-export function saveBulkFlags(ids: string[], watched?: boolean, override?: Override | null) {
+export function saveBulkFlags(ids: string[], override: Override | null) {
   const database = db();
   const placeholders = ids.map(() => '?').join(', ');
   database.exec('BEGIN IMMEDIATE');
   try {
-    const { changes } = database.prepare(`UPDATE videos SET watched = coalesce(?, watched),
-      subtitleOverride = CASE WHEN ? THEN ? ELSE subtitleOverride END WHERE root = ? AND id IN (${placeholders})`)
-      .run(watched === undefined ? null : Number(watched), Number(override !== undefined), override ?? null, libraryRoot, ...ids);
+    const { changes } = database.prepare(`UPDATE videos SET subtitleOverride = ? WHERE root = ? AND id IN (${placeholders})`)
+      .run(override, libraryRoot, ...ids);
     if (Number(changes) !== ids.length) {
       database.exec('ROLLBACK');
       return null;
@@ -247,10 +229,10 @@ export function recentlyAdded() {
     ORDER BY firstSeen DESC, id LIMIT 10`).all(libraryRoot).map((row) => decode(row as unknown as VideoRow));
 }
 
-export function randomUnwatched(folder: string | null) {
+export function randomVideo(folder: string | null) {
   const where = folder ? ' AND folder = ?' : '';
   const values = folder ? [libraryRoot, folder === '~root' ? '' : folder] : [libraryRoot];
-  const row = db().prepare('SELECT * FROM videos WHERE root = ? AND watched = 0' + where + ' ORDER BY random() LIMIT 1')
+  const row = db().prepare('SELECT * FROM videos WHERE root = ?' + where + ' ORDER BY random() LIMIT 1')
     .get(...values);
   return row ? decode(row as unknown as VideoRow) : null;
 }

@@ -3,7 +3,6 @@ import { libraryFile, libraryRoot } from './files';
 import { overrides, type Override } from './model';
 
 type ManualData = {
-  watched?: boolean;
   subtitleOverride?: Override | null;
   rating?: number | null;
   tags?: string[];
@@ -23,13 +22,12 @@ export function parseBackup(value: unknown): Map<string, ManualData> | null {
   const entries = new Map<string, ManualData>();
   for (const [relativePath, data] of Object.entries(value.videos)) {
     if (!isObject(data)) return null;
-    const { watched, subtitleOverride, rating, tags, collections } = data;
-    if (watched !== undefined && typeof watched !== 'boolean') return null;
+    const { subtitleOverride, rating, tags, collections } = data;
     if (subtitleOverride !== undefined && subtitleOverride !== null && !overrides.includes(subtitleOverride as Override)) return null;
     if (rating !== undefined && rating !== null && (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5)) return null;
     if (tags !== undefined && (!isStringList(tags, 80) || tags.length > 50)) return null;
     if (collections !== undefined && !isStringList(collections, 100)) return null;
-    entries.set(relativePath, { watched, subtitleOverride: subtitleOverride as ManualData['subtitleOverride'], rating, tags, collections });
+    entries.set(relativePath, { subtitleOverride: subtitleOverride as ManualData['subtitleOverride'], rating, tags, collections });
   }
   return entries;
 }
@@ -40,9 +38,9 @@ export function exportBackup() {
   const memberships = videoCollectionIds(videos.map(({ id }) => id));
   return {
     version: 1,
-    videos: Object.fromEntries(videos.map(({ id, relativePath, watched, subtitleOverride, rating, tags }) => [
+    videos: Object.fromEntries(videos.map(({ id, relativePath, subtitleOverride, rating, tags }) => [
       relativePath, {
-        watched, subtitleOverride, rating, tags,
+        subtitleOverride, rating, tags,
         collections: (memberships.get(id) ?? []).flatMap((collectionId) => {
           const name = names.get(collectionId);
           return name === undefined ? [] : [name];
@@ -70,7 +68,7 @@ export async function restoreBackup(entries: Map<string, ManualData>) {
       const row = find.get(libraryRoot, relativePath);
       if (!row) continue;
       const id = String(row.id);
-      saveFlags(id, data.watched, data.subtitleOverride);
+      if (data.subtitleOverride !== undefined) saveFlags(id, data.subtitleOverride);
       saveVideoDetails(id, { rating: data.rating, tags: data.tags?.map((tag) => tag.trim()) });
       if (data.collections) {
         removeMemberships.run(id);
