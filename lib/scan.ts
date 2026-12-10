@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { access, mkdir, mkdtemp, open, readdir, rename, rm, stat } from 'node:fs/promises';
+import type { Dirent } from 'node:fs';
+import { access, mkdir, mkdtemp, open, opendir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { saveScan, scanIndex, type ScanVideo } from './db';
 import { libraryRoot, run, thumbPath, thumbsDir } from './files';
@@ -8,8 +9,38 @@ import { subtitleInfo } from './subtitles';
 
 const samples = [0.1, 0.5, 0.9];
 
-async function* videoFiles(directory = ''): AsyncGenerator<{ relativePath: string; sidecars: string[] }> {
-  const entries = await readdir(path.join(libraryRoot, directory), { withFileTypes: true });
+// Read a folder entry by entry: on drives where listing fails part-way
+// (e.g. WSL/DrvFS returning EIO on one bad entry), keep the entries read
+// so far and report the failure instead of aborting the whole scan.
+// The library root itself still throws: an unreadable root must fail loudly
+// so a half-empty scan never wipes the database as "removed".
+async function readEntries(directory: string): Promise<{ entries: Dirent[]; error?: string }> {
+  const entries: Dirent[] = [];
+  let dir: Awaited<ReturnType<typeof opendir>> | undefined;
+  try {
+    dir = await opendir(path.join(libraryRoot, directory));
+    for (;;) {
+      let entry: Dirent | null;
+      try {
+        entry = await dir.read();
+      } catch (error) {
+        return { entries, error: error instanceof Error ? error.message : String(error) };
+      }
+      if (entry === null) break;
+      entries.push(entry);
+    }
+    return { entries };
+  } catch (error) {
+    if (directory === '') throw error;
+    return { entries, error: error instanceof Error ? error.message : String(error) };
+  } finally {
+    await dir?.close().catch(() => undefined);
+  }
+}
+
+async function* videoFiles(directory = '', errors: { relativePath: string; error: string }[] = []): AsyncGenerator<{ relativePath: string; sidecars: string[] }> {
+  const { entries, error } = await readEntries(directory);
+  if (error) errors.push({ relativePath: directory || '/', error: `Could not fully read folder: ${error}` });
   const subtitles = new Map<string, string[]>();
   for (const entry of entries) {
     if (!entry.isFile() || !/\.(srt|ass|vtt)$/i.test(entry.name)) continue;
@@ -20,7 +51,7 @@ async function* videoFiles(directory = ''): AsyncGenerator<{ relativePath: strin
   }
   for (const entry of entries) {
     const relativePath = path.join(directory, entry.name);
-    if (entry.isDirectory()) yield* videoFiles(relativePath);
+    if (entry.isDirectory()) yield* videoFiles(relativePath, errors);
     if (entry.isFile() && /\.mp4$/i.test(entry.name)) {
       const stem = path.parse(entry.name).name.toLowerCase();
       const exact = subtitles.get(stem) ?? [];
@@ -84,12 +115,12 @@ async function scan() {
   await mkdir(thumbsDir, { recursive: true });
   const previous = scanIndex();
   const files: { relativePath: string; sidecars: string[] }[] = [];
-  for await (const file of videoFiles()) files.push(file);
+  const errors: { relativePath: string; error: string }[] = [];
+  for await (const file of videoFiles('', errors)) files.push(file);
   const progress: ScanProgress = { phase: 'scanning', processed: 0, total: files.length };
   state.scanProgress = progress;
   const seen = new Set<string>();
   const changed: ScanVideo[] = [];
-  const errors: { relativePath: string; error: string }[] = [];
   const addedFiles: string[] = [];
   const changedFiles: string[] = [];
   let updated = 0;
