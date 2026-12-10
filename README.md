@@ -1,4 +1,4 @@
-# Video Manager
+# Video Manager merged
 
 Video Manager indexes local MP4 files and plays them through a web app on localhost. Allow enough time for the first scan to probe every file and generate three frames per video. Later scans reuse unchanged metadata and thumbnails.
 
@@ -11,14 +11,16 @@ sudo apt-get update && sudo apt-get install -y ffmpeg
 node --version
 ffmpeg -version
 ffprobe -version
-cd ~/video-manager
+cd ~/video-manager-merged
 # Optional. Leave LIBRARY_ROOT unset to use the bundled sample-library.
 # export LIBRARY_ROOT="/path/to/your/videos"
 npm install
-npm run dev
+npm run samples
+npm run build
+npx next start --hostname 0.0.0.0 --port 3006
 ```
 
-Open http://localhost:3000 and click **Scan library**. To run the production build, use `npm run build` followed by `npm start`.
+Open http://localhost:3006 and choose **Manage** → **Scan library**. For development, use `npm run dev -- --port 3006`.
 
 ## Windows (PowerShell)
 
@@ -28,13 +30,15 @@ Install Node.js 22.13 or newer in the Node 22 series and a Windows FFmpeg build.
 node --version
 ffmpeg -version
 ffprobe -version
-Set-Location "$HOME\video-manager"
+Set-Location "$HOME\video-manager-merged"
 $env:LIBRARY_ROOT = 'E:\Special\V'
 npm.cmd install
-npm.cmd run dev
+npm.cmd run samples
+npm.cmd run build
+npx.cmd next start --hostname 0.0.0.0 --port 3006
 ```
 
-Open http://localhost:3000 and click **Scan library**. To use the sample library in Windows, omit the `LIBRARY_ROOT` assignment or clear it with `Remove-Item Env:LIBRARY_ROOT -ErrorAction SilentlyContinue`. Use `npm.cmd run build` and `npm.cmd start` for production.
+Open http://localhost:3006 and choose **Manage** → **Scan library**. To use the sample library in Windows, omit the `LIBRARY_ROOT` assignment or clear it with `Remove-Item Env:LIBRARY_ROOT -ErrorAction SilentlyContinue`. For development, use `npm.cmd run dev -- --port 3006`.
 
 ## Subtitle status
 
@@ -56,3 +60,11 @@ The repository includes four synthetic videos. Regenerate them with `npm run sam
 ```text
 ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc=size=640x360:rate=24 -f lavfi -i sine=frequency=440:sample_rate=44100 -i sample-library/A/sample-sidecar.srt -t 4 -map 0:v:0 -map 1:a:0 -map 2:s:0 -c:s mov_text -c:v libx264 -pix_fmt yuv420p -threads 2 -c:a aac -movflags +faststart sample-library/A/sample-embedded.mp4
 ```
+
+## Library tools
+
+Use **Check subtitles** to review unchecked videos and **Duplicates** to find possible matches by fingerprint or matching byte size and duration within one second. Select cards to apply watched flags and subtitle overrides in bulk. Rename from the player to keep the same indexed video and matching sidecars. Playback positions are stored in SQLite with a browser fallback.
+
+Use **Collections** and the player’s collection picker to organize videos. Add generic tags and star ratings in the player. The library includes tag filtering, recently added videos, and **今晚睇咩** for an unwatched pick. Hovering over a poster rotates through the three sampled frames.
+
+**Manage** shows library health and scan progress, reports additions and removals, and downloads CSV or JSON. JSON restore applies manual flags, ratings, tags, and collection memberships to videos already indexed at matching paths. Scan the target library before restoring a backup.
