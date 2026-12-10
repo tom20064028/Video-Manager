@@ -13,6 +13,7 @@ export function db() {
   mkdirSync(dataDir, { recursive: true });
   const connection = new DatabaseSync(path.join(dataDir, 'library.sqlite'));
   connection.exec(`
+    PRAGMA foreign_keys = ON;
     PRAGMA busy_timeout = 5000;
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS videos (
@@ -24,6 +25,10 @@ export function db() {
       subtitleOverride TEXT
     );
     CREATE INDEX IF NOT EXISTS videos_root ON videos(root);
+    CREATE TABLE IF NOT EXISTS video_annotations (
+      id TEXT PRIMARY KEY REFERENCES videos(id) ON DELETE CASCADE,
+      data TEXT NOT NULL
+    );
   `);
   instance = connection;
   return connection;

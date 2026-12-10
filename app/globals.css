@@ -67,3 +67,8 @@ input, select { color: var(--text); }
 .frames-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); gap: 1rem; margin-top: .8rem; }
 .frames-grid img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; border-radius: .65rem; background: #080a0c; border: 1px solid var(--edge); }
 figcaption { font-size: .85rem; padding-top: .4rem; }
+.button-link { display: inline-flex; align-items: center; border: 1px solid var(--edge); background: #21262d; border-radius: .55rem; padding: .55rem .7rem; font-weight: 650; }
+.button-link:hover { border-color: var(--accent); }
+.scan-report { max-width: min(36rem, 80vw); font-size: .85rem; }
+.scan-report summary { cursor: pointer; }
+.scan-report ul { list-style: disc; padding-left: 1.4rem; overflow-wrap: anywhere; }

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getStats, listVideos } from '@/lib/db';
 import { durationText, labels, sizeText, statuses } from '@/lib/model';
+import BackupControls from './backup-controls';
 import ScanButton from './scan-button';
 
 export const dynamic = 'force-dynamic';
@@ -25,7 +26,10 @@ export default async function Library({ searchParams }: {
     <main className="shell content">
       <div className="title-row">
         <h1>Video library</h1>
-        <ScanButton />
+        <div className="flex flex-wrap items-start gap-3">
+          <BackupControls />
+          <ScanButton />
+        </div>
       </div>
 
       <section aria-label="Library statistics" className="stats-panel">
