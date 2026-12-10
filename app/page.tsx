@@ -111,7 +111,7 @@ export default async function Library({ searchParams }: {
             <h1>Stats</h1>
             {kpis}
             <SubtitleStats stats={stats} />
-            <div className="manage-actions"><a className="button-link" href="/api/export.csv">Export CSV</a></div>
+            <div className="manage-actions"><Link className="button-link" href="/health">Manage library</Link><a className="button-link" href="/api/export.csv">Export CSV</a></div>
           </section>
         ) : <>
           {kpis}
@@ -132,7 +132,7 @@ export default async function Library({ searchParams }: {
           <LibraryFilters query={params.toString()} folders={stats.folders} tags={listTags()} />
 
           <p className="results">{total.toLocaleString()} {total === 1 ? 'video' : 'videos'}</p>
-          {items.length === 0 ? <p className="empty">{stats.totalVideos ? 'No videos match these filters.' : 'Scan the library to add your MP4 files.'}</p> : (
+          {items.length === 0 ? <p className="empty">{stats.totalVideos ? 'No videos match these filters.' : <>Scan from <Link className="back-link" href="/health">Manage</Link> to add your MP4 files.</> }</p> : (
             <VideoGrid key={params.toString()} videos={items.map(({ id, filename, folder, size, duration, watched, subtitleStatus }) =>
               ({ id, filename, folder, size, duration, watched, subtitleStatus }))} />
           )}

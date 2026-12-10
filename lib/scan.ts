@@ -83,12 +83,17 @@ async function scan() {
   await Promise.all(['ffprobe', 'ffmpeg'].map((program) => run(program, ['-version'], { timeout: 10_000 })));
   await mkdir(thumbsDir, { recursive: true });
   const previous = scanIndex();
+  const files: { relativePath: string; sidecars: string[] }[] = [];
+  for await (const file of videoFiles()) files.push(file);
+  const progress: ScanProgress = { phase: 'scanning', processed: 0, total: files.length };
+  state.scanProgress = progress;
   const seen = new Set<string>();
   const changed: ScanVideo[] = [];
   const errors: { relativePath: string; error: string }[] = [];
-  let added = 0;
+  const addedFiles: string[] = [];
+  const changedFiles: string[] = [];
   let updated = 0;
-  for await (const { relativePath, sidecars } of videoFiles()) {
+  for (const { relativePath, sidecars } of files) {
     const normalized = relativePath.split(path.sep).join('/');
     const file = path.join(libraryRoot, relativePath);
     const old = previous.get(normalized);
@@ -118,23 +123,50 @@ async function scan() {
         videoCodec: video.codec_name ?? null, audioCodec: audio?.codec_name ?? null,
         ...subtitleInfo(filename, streams, sidecars), evidence: { streams, sidecars }, fileHash: hash,
       });
-      if (old) updated++;
-      else added++;
+      if (old) {
+        updated++;
+        if (!sameVideo || JSON.stringify(old.evidence.sidecars) !== JSON.stringify(sidecars)) changedFiles.push(normalized);
+      } else addedFiles.push(normalized);
     } catch (error) {
       errors.push({ relativePath: normalized, error: error instanceof Error ? error.message : String(error) });
+    } finally {
+      progress.processed++;
     }
   }
-  const removed = [...previous.values()].filter((video) => !seen.has(video.relativePath)).map((video) => video.id);
+  const removedVideos = [...previous.values()].filter((video) => !seen.has(video.relativePath));
+  const removed = removedVideos.map((video) => video.id);
   saveScan(changed, removed);
   for (const id of removed) {
     await Promise.all(samples.map((_, index) => rm(thumbPath(id, index), { force: true })));
   }
-  return { scanned: seen.size, added, updated, removed: removed.length, errors };
+  return {
+    scanned: seen.size, added: addedFiles.length, updated, removed: removed.length, errors,
+    report: {
+      added: addedFiles.sort(),
+      changed: changedFiles.sort(),
+      removed: removedVideos.map((video) => video.relativePath).sort(),
+    },
+  };
 }
 
-const state = globalThis as typeof globalThis & { videoManagerScan?: ReturnType<typeof scan> };
+type ScanProgress = { phase: 'discovering' | 'scanning'; processed: number; total: number | null };
+const state = globalThis as typeof globalThis & {
+  videoManagerScan?: ReturnType<typeof scan>;
+  scanProgress?: ScanProgress;
+};
+
+export function getScanProgress() {
+  return state.scanProgress ?? { phase: 'idle', processed: 0, total: null };
+}
+
 export function scanLibrary() {
-  return state.videoManagerScan ??= scan().finally(() => { delete state.videoManagerScan; });
+  if (state.videoManagerScan) return state.videoManagerScan;
+  state.scanProgress = { phase: 'discovering', processed: 0, total: null };
+  state.videoManagerScan = scan().finally(() => {
+    delete state.videoManagerScan;
+    delete state.scanProgress;
+  });
+  return state.videoManagerScan;
 }
 
 export function scanInProgress() {

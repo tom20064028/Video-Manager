@@ -1,14 +1,12 @@
 import Link from 'next/link';
 import type { getStats } from '@/lib/db';
-import ScanButton from './scan-button';
-
 import LibrarySearch from './library-search';
 
 type Props = {
   children: React.ReactNode;
   stats: ReturnType<typeof getStats>;
   params?: URLSearchParams;
-  active?: 'Library' | 'Folders' | 'Check subtitles' | 'Duplicates' | 'Collections' | 'Stats';
+  active?: 'Library' | 'Folders' | 'Check subtitles' | 'Duplicates' | 'Collections' | 'Stats' | 'Manage';
 };
 
 export default function AppShell({ children, stats, params, active }: Props) {
@@ -19,6 +17,7 @@ export default function AppShell({ children, stats, params, active }: Props) {
     ['Duplicates', '/duplicates'],
     ['Collections', '/collections'],
     ['Stats', '/?view=stats'],
+    ['Manage', '/health'],
   ];
 
   function folderUrl(folder?: string) {
@@ -40,7 +39,6 @@ export default function AppShell({ children, stats, params, active }: Props) {
           {links.map(([label, href]) => (
             <Link key={label} href={href} aria-current={active === label ? 'page' : undefined}>{label}</Link>
           ))}
-          <ScanButton />
         </nav>
         <nav className="folder-nav" aria-label="Library folders">
           <h2>Folders</h2>

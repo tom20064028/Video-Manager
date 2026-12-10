@@ -306,3 +306,10 @@ export function videoCollectionIds(videoIds: string[]) {
   }
   return idsByVideo;
 }
+export function getFolderStats() {
+  return db().prepare(`SELECT folder, count(*) AS videos, sum(size) AS bytes
+    FROM videos WHERE root = ? GROUP BY folder ORDER BY folder COLLATE NOCASE`)
+    .all(libraryRoot).map((row) => ({
+      folder: String(row.folder), videos: Number(row.videos), bytes: Number(row.bytes),
+    }));
+}
