@@ -25,7 +25,7 @@ export default function ScanButton() {
   }
   return (
     <div className="scan-action">
-      <button className="primary" onClick={scan} disabled={busy}>{busy ? 'Scanning…' : 'Scan library'}</button>
+      <button className="primary" onClick={scan} disabled={busy}>{busy ? 'Scanning…' : 'Scan'}</button>
       {message && <p role="status" className="muted text-sm">{message}</p>}
     </div>
   );

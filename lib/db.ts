@@ -81,9 +81,13 @@ export function saveScan(videos: ScanVideo[], removed: string[]) {
   }
 }
 
-export function listVideos(params: URLSearchParams) {
+export function listVideos(params: URLSearchParams, relatedTo?: Pick<Video, 'id' | 'folder'>) {
   const filters = ['root = ?'];
   const values: SQLInputValue[] = [libraryRoot];
+  if (relatedTo) {
+    filters.push('folder = ? AND id <> ?');
+    values.push(relatedTo.folder, relatedTo.id);
+  }
   const q = params.get('q')?.trim();
   if (q) {
     filters.push('instr(lower(filename), lower(?)) > 0');
@@ -95,7 +99,9 @@ export function listVideos(params: URLSearchParams) {
     values.push(folder === '~root' ? '' : folder);
   }
   const subtitle = params.get('subtitle');
-  if (subtitle) {
+  if (subtitle === 'without-subtitles') {
+    filters.push("coalesce(subtitleOverride, detectedStatus) IN ('none', 'no-subtitles')");
+  } else if (subtitle) {
     filters.push('coalesce(subtitleOverride, detectedStatus) = ?');
     values.push(subtitle);
   }
@@ -111,7 +117,7 @@ export function listVideos(params: URLSearchParams) {
   const order = params.get('order') === 'desc' ? 'DESC' : 'ASC';
   const where = filters.join(' AND ');
   const total = Number(db().prepare('SELECT count(*) AS total FROM videos WHERE ' + where).get(...values)?.total);
-  const pageSize = 50;
+  const pageSize = relatedTo ? 6 : 50;
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const requestedPage = Number(params.get('page'));
   const page = Number.isSafeInteger(requestedPage) ? Math.min(Math.max(1, requestedPage), pages) : 1;
@@ -122,18 +128,20 @@ export function listVideos(params: URLSearchParams) {
 
 export function getStats() {
   const totals = db().prepare(`SELECT count(*) AS totalVideos, coalesce(sum(size), 0) AS totalSize,
-    coalesce(sum(duration), 0) AS totalDuration FROM videos WHERE root = ?`).get(libraryRoot);
+    coalesce(sum(watched), 0) AS watchedVideos, coalesce(sum(duration), 0) AS totalDuration FROM videos WHERE root = ?`).get(libraryRoot);
   const counts = Object.fromEntries(statuses.map((status) => [status, 0]));
   const groups = db().prepare(`SELECT coalesce(subtitleOverride, detectedStatus) AS status, count(*) AS count
     FROM videos WHERE root = ? GROUP BY status`).all(libraryRoot);
   for (const group of groups) counts[String(group.status)] = Number(group.count);
-  const folders = db().prepare('SELECT DISTINCT folder FROM videos WHERE root = ? ORDER BY folder COLLATE NOCASE')
-    .all(libraryRoot).map((row) => String(row.folder));
+  const folderCounts = db().prepare('SELECT folder, count(*) AS count FROM videos WHERE root = ? GROUP BY folder ORDER BY folder COLLATE NOCASE')
+    .all(libraryRoot).map((row) => ({ folder: String(row.folder), count: Number(row.count) }));
   return {
     totalVideos: Number(totals?.totalVideos),
     totalSize: Number(totals?.totalSize),
     totalDuration: Number(totals?.totalDuration),
     counts,
-    folders,
+    watchedVideos: Number(totals?.watchedVideos),
+    folders: folderCounts.map(({ folder }) => folder),
+    folderCounts,
   };
 }
