@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { durationText, labels, sizeText, type Video } from '@/lib/model';
 
-export default function VideoCard({ video, selection }: { video: Pick<Video, 'id' | 'filename' | 'folder' | 'size' | 'duration' | 'watched' | 'subtitleStatus'>; selection?: React.ReactNode }) {
+export default function VideoCard({ video, selection, supplement }: { video: Pick<Video, 'id' | 'filename' | 'folder' | 'size' | 'duration' | 'watched' | 'subtitleStatus'>; selection?: React.ReactNode; supplement?: React.ReactNode }) {
   return (
     <li className={selection ? 'selectable-card' : undefined}>
       {selection}
@@ -16,6 +16,7 @@ export default function VideoCard({ video, selection }: { video: Pick<Video, 'id
           <p className="card-meta">{video.folder || 'Library root'} · {durationText(video.duration)} · {sizeText(video.size)}{video.watched ? ' · Watched' : ''}</p>
         </div>
       </Link>
+      {supplement}
     </li>
   );
 }

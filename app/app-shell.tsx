@@ -8,7 +8,7 @@ type Props = {
   children: React.ReactNode;
   stats: ReturnType<typeof getStats>;
   params?: URLSearchParams;
-  active?: 'Library' | 'Folders' | 'Check subtitles' | 'Duplicates' | 'Stats';
+  active?: 'Library' | 'Folders' | 'Check subtitles' | 'Duplicates' | 'Collections' | 'Stats';
 };
 
 export default function AppShell({ children, stats, params, active }: Props) {
@@ -17,6 +17,7 @@ export default function AppShell({ children, stats, params, active }: Props) {
     ['Folders', '/?view=folders'],
     ['Check subtitles', '/check-subtitles'],
     ['Duplicates', '/duplicates'],
+    ['Collections', '/collections'],
     ['Stats', '/?view=stats'],
   ];
 

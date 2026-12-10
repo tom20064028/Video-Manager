@@ -1,8 +1,10 @@
 import Link from 'next/link';
-import { getStats, listVideos } from '@/lib/db';
+import { getStats, listTags, listVideos, recentlyAdded } from '@/lib/db';
 import { durationText, labels, sizeText, statuses } from '@/lib/model';
 import AppShell from './app-shell';
 import VideoGrid from './video-grid';
+import VideoCard from './video-card';
+import RandomPick from './random-pick';
 import LibraryFilters from './library-filters';
 
 export const dynamic = 'force-dynamic';
@@ -61,6 +63,7 @@ export default async function Library({ searchParams }: {
 
   const view = params.get('view');
   const selected = params.get('subtitle') ?? '';
+  const recent = !view && ![...params.values()].some(Boolean) ? recentlyAdded() : [];
   const active = view === 'folders' ? 'Folders' : view === 'stats' ? 'Stats'
     : selected === 'needs-visual-check' ? 'Check subtitles' : folderValue ? undefined : 'Library';
   const chips = [
@@ -112,6 +115,7 @@ export default async function Library({ searchParams }: {
           </section>
         ) : <>
           {kpis}
+          <RandomPick key={folderValue} folder={folderValue} />
           <nav className="subtitle-chips" aria-label="Filter by subtitle status">
             {chips.map(([status, label, count]) => {
               const query = new URLSearchParams(params);
@@ -125,12 +129,18 @@ export default async function Library({ searchParams }: {
               </Link>;
             })}
           </nav>
-          <LibraryFilters query={params.toString()} folders={stats.folders} />
+          <LibraryFilters query={params.toString()} folders={stats.folders} tags={listTags()} />
 
           <p className="results">{total.toLocaleString()} {total === 1 ? 'video' : 'videos'}</p>
           {items.length === 0 ? <p className="empty">{stats.totalVideos ? 'No videos match these filters.' : 'Scan the library to add your MP4 files.'}</p> : (
             <VideoGrid key={params.toString()} videos={items.map(({ id, filename, folder, size, duration, watched, subtitleStatus }) =>
               ({ id, filename, folder, size, duration, watched, subtitleStatus }))} />
+          )}
+          {recent.length > 0 && (
+            <section className="library-section" aria-labelledby="recent-heading">
+              <h2 id="recent-heading">Recently added</h2>
+              <ul className="video-grid">{recent.map((video) => <VideoCard key={video.id} video={video} />)}</ul>
+            </section>
           )}
           {pages > 1 && (
             <nav className="pager" aria-label="Library pages">

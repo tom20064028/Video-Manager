@@ -2,9 +2,9 @@
 
 import { useState, type ChangeEvent } from 'react';
 
-type FilterName = 'folder' | 'watched' | 'sort' | 'order';
+type FilterName = 'folder' | 'tag' | 'watched' | 'sort' | 'order';
 
-export default function LibraryFilters({ query, folders }: { query: string; folders: string[] }) {
+export default function LibraryFilters({ query, folders, tags }: { query: string; folders: string[]; tags: string[] }) {
   const [draft, setDraft] = useState<{ query: string; edits: Partial<Record<FilterName, string>> }>({ query, edits: {} });
   if (draft.query !== query) setDraft({ query, edits: {} });
   const params = new URLSearchParams(query);
@@ -31,9 +31,13 @@ export default function LibraryFilters({ query, folders }: { query: string; fold
       <label>Watched<select {...field('watched')}>
         <option value="">All videos</option><option value="true">Watched</option><option value="false">Unwatched</option>
       </select></label>
+      <label>Tag<select {...field('tag')}>
+        <option value="">All tags</option>
+        {tags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+      </select></label>
       <label>Sort by<select {...field('sort', 'filename')}>
         <option value="filename">Filename</option><option value="duration">Duration</option>
-        <option value="size">Size</option><option value="modified">Modified time</option>
+        <option value="size">Size</option><option value="rating">Rating</option><option value="modified">Modified time</option>
       </select></label>
       <label>Order<select {...field('order', 'asc')}>
         <option value="asc">Ascending</option><option value="desc">Descending</option>

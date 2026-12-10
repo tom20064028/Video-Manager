@@ -169,3 +169,28 @@ figcaption { font-size: .65rem; padding-top: .25rem; }
 .manage-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-block: 1rem; }
 .button-link { display: inline-flex; align-items: center; padding: .55rem .75rem; border: 1px solid var(--edge); border-radius: .55rem; }
 .button-link:hover { border-color: var(--accent); }
+
+.library-section { margin-block: 1.5rem; }
+.library-section > h2 { font-size: 1.35rem; margin-bottom: .6rem; }
+.inline-controls { display: flex; align-items: end; flex-wrap: wrap; gap: .65rem; }
+.card-link { display: block; }
+.card-link:hover h2 { color: var(--accent); }
+.card-actions { display: grid; gap: .55rem; padding: 0 .85rem .85rem; }
+.collection-picker { border: 1px solid var(--edge); border-radius: .55rem; padding: .55rem .7rem; overflow-wrap: anywhere; }
+.collection-picker summary { cursor: pointer; }
+.collection-picker ul { display: grid; gap: .35rem; margin-top: .5rem; }
+.collection-picker form { display: grid; gap: .2rem; }
+.collection-picker a { color: var(--accent); }
+.collection-list { display: grid; gap: .6rem; }
+.collection-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding: .85rem; background: var(--panel); border: 1px solid var(--edge); border-radius: .65rem; }
+.random-card { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; max-width: 40rem; padding: .85rem; margin-top: .75rem; border: 1px solid var(--accent); border-radius: .85rem; background: var(--panel); }
+.random-card img { width: min(100%, 13rem); border-radius: .55rem; }
+.play-link { display: inline-block; border-radius: .5rem; padding: .4rem .85rem; margin-top: .5rem; font-weight: 650; }
+.video-details { display: grid; justify-items: start; gap: .65rem; }
+.video-details > h2 { margin-bottom: 0; }
+.review-form { display: grid; gap: .65rem; width: min(100%, 36rem); justify-items: start; }
+.review-form label { width: 100%; }
+.review-form select { justify-self: start; }
+.review-form textarea { min-height: 6rem; resize: vertical; padding: .55rem .7rem; border: 1px solid var(--edge); background: #21262d; border-radius: .55rem; color: var(--text); }
+
+.tag-list { display: flex; flex-wrap: wrap; gap: .35rem; }

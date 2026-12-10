@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getStats, getVideo, listVideos } from '@/lib/db';
+import { getStats, getVideo, listCollections, listVideos, videoCollectionIds } from '@/lib/db';
 import { durationText, sizeText } from '@/lib/model';
 import AppShell from '../../app-shell';
+import CollectionPicker from '../../collection-picker';
+import VideoDetails from './details';
 import VideoCard from '../../video-card';
 import Controls from './controls';
 import RenameForm from './rename-form';
@@ -15,7 +17,7 @@ export default async function Player({ params }: { params: Promise<{ id: string 
   const video = getVideo(id);
   if (!video) notFound();
 
-  const related = listVideos(new URLSearchParams(), video).items;
+  const related = listVideos(new URLSearchParams(), { relatedTo: video }).items;
   const subtitleStreams = video.evidence.streams.filter((stream) => stream.codec_type === 'subtitle');
 
   return (
@@ -29,6 +31,8 @@ export default async function Player({ params }: { params: Promise<{ id: string 
               <h1>{video.filename}</h1>
               <p className="muted">{video.folder || 'Library root'} · {durationText(video.duration)} · {sizeText(video.size)}
                 {video.width && video.height ? ` · ${video.width} × ${video.height}` : ''}</p>
+              <VideoDetails key={id} id={id} tags={video.tags} rating={video.rating} />
+              <CollectionPicker videoId={id} collections={listCollections()} included={videoCollectionIds([id]).get(id) ?? []} />
               <RenameForm id={id} filename={video.filename} />
               <details className="evidence" open>
                 <summary>Subtitle evidence</summary>

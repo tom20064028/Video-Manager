@@ -98,7 +98,7 @@ async function scan() {
       const info = await stat(file);
       const sameVideo = old && old.size === info.size && old.modified === info.mtimeMs;
       const haveThumbs = sameVideo && await thumbsExist(id);
-      if (haveThumbs && old.fileHash && JSON.stringify(old.evidence.sidecars) === JSON.stringify(sidecars)) continue;
+      if (haveThumbs && old.fileHash && old.firstSeen !== null && JSON.stringify(old.evidence.sidecars) === JSON.stringify(sidecars)) continue;
 
       const probe = sameVideo ? { streams: old.evidence.streams, format: { duration: old.duration } }
         : JSON.parse((await run('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', file],
