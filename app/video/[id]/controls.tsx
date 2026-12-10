@@ -35,6 +35,8 @@ export default function Controls({ id, sidecar, watched, detectedStatus, subtitl
   }
 
   async function save(patch: Partial<typeof flags>) {
+    const previous = flags;
+    setFlags({ ...previous, ...patch });
     setSaving(true);
     setMessage('');
     try {
@@ -46,6 +48,7 @@ export default function Controls({ id, sidecar, watched, detectedStatus, subtitl
       setFlags({ watched: result.watched, subtitleOverride: result.subtitleOverride });
       setMessage('Flags saved');
     } catch (error) {
+      setFlags(previous);
       setMessage(error instanceof Error ? error.message : 'Could not save flags');
     } finally {
       setSaving(false);

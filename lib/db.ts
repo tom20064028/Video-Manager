@@ -129,5 +129,11 @@ export function getStats() {
   for (const group of groups) counts[String(group.status)] = Number(group.count);
   const folders = db().prepare('SELECT DISTINCT folder FROM videos WHERE root = ? ORDER BY folder COLLATE NOCASE')
     .all(libraryRoot).map((row) => String(row.folder));
-  return { ...totals, counts, folders };
+  return {
+    totalVideos: Number(totals?.totalVideos),
+    totalSize: Number(totals?.totalSize),
+    totalDuration: Number(totals?.totalDuration),
+    counts,
+    folders,
+  };
 }

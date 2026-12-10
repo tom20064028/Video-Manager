@@ -30,9 +30,9 @@ export default async function Library({ searchParams }: {
 
       <section aria-label="Library statistics" className="stats-panel">
         <dl className="totals">
-          <div><dt>Videos</dt><dd>{Number(stats.totalVideos).toLocaleString()}</dd></div>
-          <div><dt>Total size</dt><dd>{sizeText(Number(stats.totalSize))}</dd></div>
-          <div><dt>Total duration</dt><dd>{durationText(Number(stats.totalDuration))}</dd></div>
+          <div><dt>Videos</dt><dd>{stats.totalVideos.toLocaleString()}</dd></div>
+          <div><dt>Total size</dt><dd>{sizeText(stats.totalSize)}</dd></div>
+          <div><dt>Total duration</dt><dd>{durationText(stats.totalDuration)}</dd></div>
         </dl>
         <ul className="status-list">
           {statuses.map((status) => (
@@ -65,7 +65,7 @@ export default async function Library({ searchParams }: {
       </form>
 
       <p className="results">{total.toLocaleString()} {total === 1 ? 'video' : 'videos'}</p>
-      {items.length === 0 ? <p className="empty">{Number(stats.totalVideos) ? 'No videos match these filters.' : 'Scan the library to add your MP4 files.'}</p> : (
+      {items.length === 0 ? <p className="empty">{stats.totalVideos ? 'No videos match these filters.' : 'Scan the library to add your MP4 files.'}</p> : (
         <ul className="video-grid">
           {items.map((video) => (
             <li key={video.id}>
