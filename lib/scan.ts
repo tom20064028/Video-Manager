@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { access, mkdir, mkdtemp, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { saveScan, scanIndex } from './db';
+import { saveScan, scanIndex, type ScanVideo } from './db';
 import { libraryRoot, run, thumbPath, thumbsDir } from './files';
-import type { Stream, Video } from './model';
+import type { Stream } from './model';
 
 const samples = [0.1, 0.5, 0.9];
 
@@ -67,7 +67,7 @@ async function scan() {
   await mkdir(thumbsDir, { recursive: true });
   const previous = scanIndex();
   const seen = new Set<string>();
-  const changed: Video[] = [];
+  const changed: ScanVideo[] = [];
   const errors: { relativePath: string; error: string }[] = [];
   let added = 0;
   let updated = 0;
@@ -102,7 +102,6 @@ async function scan() {
         size: info.size, modified: info.mtimeMs, duration, width: video.width ?? null, height: video.height ?? null,
         videoCodec: video.codec_name ?? null, audioCodec: audio?.codec_name ?? null,
         detectedStatus, evidence: { streams, sidecars }, sidecar: exact ?? sidecars[0] ?? null,
-        watched: old?.watched ?? false, subtitleOverride: old?.subtitleOverride ?? null, subtitleStatus: detectedStatus,
       });
       if (old) updated++;
       else added++;
@@ -111,7 +110,7 @@ async function scan() {
     }
   }
   const removed = [...previous.keys()].filter((id) => !seen.has(id));
-  saveScan(changed, removed);
+  saveScan(changed, removed, seen);
   for (const id of removed) {
     await Promise.all(samples.map((_, index) => rm(thumbPath(id, index), { force: true })));
   }

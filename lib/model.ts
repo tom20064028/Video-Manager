@@ -27,6 +27,10 @@ export interface Video {
   videoCodec: string | null;
   audioCodec: string | null;
   modified: number;
+  firstSeen: number | null;
+  tags: string[];
+  rating: number | null;
+  notes: string;
   detectedStatus: DetectedStatus;
   evidence: { streams: Stream[]; sidecars: string[] };
   sidecar: string | null;
