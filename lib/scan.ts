@@ -23,6 +23,93 @@ async function* videoFiles(directory = ''): AsyncGenerator<{ relativePath: strin
     if (entry.isDirectory()) yield* videoFiles(relativePath);
     if (entry.isFile() && /\.mp4$/i.test(entry.name)) {
       const stem = path.parse(entry.name).name.toLowerCase();
+      const exact = subtitles.get(stem) ?? [];
+      const named = (subtitles.get(stem + '_zh-tw') ?? []).filter((file) => /\.srt$/i.test(file));
+      const sidecars = [...exact, ...named].sort();
+      yield { relativePath, sidecars };
+    }
+  }
+}
+
+async function thumbnails(file: string, id: string, duration: number) {
+  const staging = await mkdtemp(path.join(thumbsDir, 'scan-'));
+  try {
+    for (const [index, fraction] of samples.entries()) {
+      const target = path.join(staging, index + '.jpg');
+      const args = ['-v', 'error', '-y', '-ss', String(duration * fraction), '-i', file,
+        '-map', '0:V:0', '-frames:v', '1', '-vf', 'scale=320:-2', '-threads', '1', '-update', '1', target];
+      await run('ffmpeg', args, { timeout: 120_000, windowsHide: true });
+      try {
+        await access(target);
+      } catch {
+        // A short clip may have no frame at the requested timestamp.
+        args[4] = '0';
+        await run('ffmpeg', args, { timeout: 120_000, windowsHide: true });
+        await access(target);
+      }
+    }
+    for (const index of samples.keys()) await rename(path.join(staging, index + '.jpg'), thumbPath(id, index));
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
+}
+
+async function thumbsExist(id: string) {
+  try {
+    await Promise.all(samples.map((_, index) => access(thumbPath(id, index))));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function fileHash(file: string, size: number) {
+  const handle = await open(file, 'r');
+  try {
+    const buffer = Buffer.alloc(Math.min(size, 1024 * 1024));
+    let offset = 0;
+    while (offset < buffer.length) {
+      const { bytesRead } = await handle.read(buffer, offset, buffer.length - offset, offset);
+      if (bytesRead === 0) throw new Error('File changed while hashing');
+      offset += bytesRead;
+    }
+    return createHash('sha256').update(String(size)).update(':').update(buffer).digest('hex');
+  } finally {
+    await handle.close();
+  }
+}
+
+async function scan() {
+  await Promise.all(['ffprobe', 'ffmpeg'].map((program) => run(program, ['-version'], { timeout: 10_000 })));
+  await mkdir(thumbsDir, { recursive: true });
+  const previous = scanIndex();
+  const seen = new Set<string>();
+  const changed: ScanVideo[] = [];
+  const errors: { relativePath: string; error: string }[] = [];
+  let added = 0;
+  let updated = 0;
+  for await (const { relativePath, sidecars } of videoFiles()) {
+    const normalized = relativePath.split(path.sep).join('/');
+    const file = path.join(libraryRoot, relativePath);
+    const old = previous.get(normalized);
+    const id = old?.id ?? randomUUID();
+    seen.add(normalized);
+    try {
+      const info = await stat(file);
+      const sameVideo = old && old.size === info.size && old.modified === info.mtimeMs;
+      const haveThumbs = sameVideo && await thumbsExist(id);
+      if (haveThumbs && old.fileHash && JSON.stringify(old.evidence.sidecars) === JSON.stringify(sidecars)) continue;
+
+      const probe = sameVideo ? { streams: old.evidence.streams, format: { duration: old.duration } }
+        : JSON.parse((await run('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', file],
+          { timeout: 60_000, windowsHide: true })).stdout) as { streams?: Stream[]; format?: { duration?: string } };
+      const streams = probe.streams ?? [];
+      const seconds = Number(probe.format?.duration);
+      const duration = Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+      const video = streams.find((stream) => stream.codec_type === 'video' && !stream.disposition?.attached_pic);
+      if (!video) throw new Error('No playable video stream');
+      const audio = streams.find((stream) => stream.codec_type === 'audio');
+      const filename = path.basename(relativePath);
       const hash = (sameVideo && old.fileHash) || await fileHash(file, info.size);
       if (!haveThumbs) await thumbnails(file, id, duration);
       changed.push({
