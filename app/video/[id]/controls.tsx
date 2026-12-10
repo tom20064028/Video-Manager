@@ -3,9 +3,9 @@
 import { useRef, useState } from 'react';
 import { labels, overrides, type Override, type Video } from '@/lib/model';
 
-type Props = Pick<Video, 'id' | 'sidecar' | 'watched' | 'detectedStatus' | 'subtitleOverride'>;
+type Props = Pick<Video, 'id' | 'sidecar' | 'watched' | 'detectedStatus' | 'subtitleOverride'> & { autoPlay: boolean };
 
-export default function Controls({ id, sidecar, watched, detectedStatus, subtitleOverride }: Props) {
+export default function Controls({ id, sidecar, watched, detectedStatus, subtitleOverride, autoPlay }: Props) {
   const player = useRef<HTMLVideoElement>(null);
   const lastSaved = useRef(-1);
   const [flags, setFlags] = useState({ watched, subtitleOverride });
@@ -57,7 +57,7 @@ export default function Controls({ id, sidecar, watched, detectedStatus, subtitl
 
   return (
     <>
-      <video ref={player} controls playsInline preload="metadata" src={`/api/stream/${id}`}
+      <video ref={player} controls autoPlay={autoPlay} playsInline preload="metadata" src={`/api/stream/${id}`}
         onLoadedMetadata={(event) => resume(event.currentTarget)}
         onTimeUpdate={(event) => savePosition(event.currentTarget)}
         onPause={(event) => savePosition(event.currentTarget)}

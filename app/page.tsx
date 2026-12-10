@@ -1,7 +1,9 @@
 import Link from 'next/link';
-import { getStats, listVideos } from '@/lib/db';
+import { getStats, listCollections, listTags, listVideos, recentlyAdded } from '@/lib/db';
 import { durationText, labels, sizeText, statuses } from '@/lib/model';
 import ScanButton from './scan-button';
+import RandomPick from './random-pick';
+import VideoGrid from './video-grid';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +16,9 @@ export default async function Library({ searchParams }: {
   }
   const stats = getStats();
   const { items, total, page, pages } = listVideos(params);
+  const collections = listCollections();
+  const recent = recentlyAdded();
+  const tags = listTags();
   const folderValue = params.get('folder') ?? '';
   function pageUrl(number: number) {
     const query = new URLSearchParams(params);
@@ -41,6 +46,14 @@ export default async function Library({ searchParams }: {
         </ul>
       </section>
 
+      <RandomPick key={folderValue} folder={folderValue} />
+      {recent.length > 0 && (
+        <section className="library-section" aria-labelledby="recent-heading">
+          <h2 id="recent-heading">Recently added</h2>
+          <VideoGrid items={recent} collections={collections} />
+        </section>
+      )}
+
       <form key={params.toString()} action="/" className="filters">
         <label className="search">Search<input name="q" type="search" placeholder="Search by filename" defaultValue={params.get('q') ?? ''} /></label>
         <label>Folder<select name="folder" defaultValue={folderValue}>
@@ -54,9 +67,13 @@ export default async function Library({ searchParams }: {
         <label>Watched<select name="watched" defaultValue={params.get('watched') ?? ''}>
           <option value="">All videos</option><option value="true">Watched</option><option value="false">Unwatched</option>
         </select></label>
+        <label>Tag<select name="tag" defaultValue={params.get('tag') ?? ''}>
+          <option value="">All tags</option>
+          {tags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+        </select></label>
         <label>Sort by<select name="sort" defaultValue={params.get('sort') ?? 'filename'}>
           <option value="filename">Filename</option><option value="duration">Duration</option>
-          <option value="size">Size</option><option value="modified">Modified time</option>
+          <option value="rating">Rating</option><option value="size">Size</option><option value="modified">Modified time</option>
         </select></label>
         <label>Order<select name="order" defaultValue={params.get('order') ?? 'asc'}>
           <option value="asc">Ascending</option><option value="desc">Descending</option>
@@ -66,25 +83,7 @@ export default async function Library({ searchParams }: {
 
       <p className="results">{total.toLocaleString()} {total === 1 ? 'video' : 'videos'}</p>
       {items.length === 0 ? <p className="empty">{stats.totalVideos ? 'No videos match these filters.' : 'Scan the library to add your MP4 files.'}</p> : (
-        <ul className="video-grid">
-          {items.map((video) => (
-            <li key={video.id}>
-              <Link className="video-card" href={'/video/' + video.id} prefetch={false}>
-                <div className="poster">
-                  {/* Local thumbnails already have a fixed width. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/api/videos/${video.id}/thumb?n=1`} alt="" loading="lazy" />
-                  <span className="duration">{durationText(video.duration)}</span>
-                </div>
-                <div className="card-body">
-                  <h2>{video.filename}</h2>
-                  <p className="muted text-sm">{video.folder || 'Library root'} · {sizeText(video.size)}{video.watched ? ' · Watched' : ''}</p>
-                  <span className="badge" data-status={video.subtitleStatus}>{labels[video.subtitleStatus]}</span>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <VideoGrid items={items} collections={collections} />
       )}
       {pages > 1 && (
         <nav className="pager" aria-label="Library pages">
