@@ -14,7 +14,11 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
         <header className="masthead">
           <div className="shell flex items-center justify-between">
             <Link href="/" className="brand"><span aria-hidden="true">▶</span> Video Manager</Link>
-            <Link href="/" className="nav-link">Library</Link>
+            <nav className="primary-nav" aria-label="Main">
+              <Link href="/" className="nav-link">Library</Link>
+              <Link href="/duplicates" className="nav-link">Duplicates</Link>
+              <Link href="/check-subtitles" className="nav-link">Check subtitles</Link>
+            </nav>
           </div>
         </header>
         {children}

@@ -56,3 +56,36 @@ The repository includes four synthetic videos. Regenerate them with `npm run sam
 ```text
 ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc=size=640x360:rate=24 -f lavfi -i sine=frequency=440:sample_rate=44100 -i sample-library/A/sample-sidecar.srt -t 4 -map 0:v:0 -map 1:a:0 -map 2:s:0 -c:s mov_text -c:v libx264 -pix_fmt yuv420p -threads 2 -c:a aac -movflags +faststart sample-library/A/sample-embedded.mp4
 ```
+
+## Version 2
+
+Use the separate v2 worktree and port 3001. Its default sample library and SQLite index are independent of v1.
+
+Linux:
+
+```bash
+cd ~/video-manager-v2
+npm install
+npm run samples
+npm run build
+npx next start --hostname 0.0.0.0 --port 3001
+```
+
+Windows PowerShell:
+
+```powershell
+Set-Location "$HOME\video-manager-v2"
+npm.cmd install
+npm.cmd run samples
+npm.cmd run build
+npx.cmd next start --hostname 0.0.0.0 --port 3001
+```
+
+Open http://localhost:3001 and click **Scan library**. Set `LIBRARY_ROOT` for a different library. Use `--hostname localhost` to limit access to your own machine.
+
+- **Folders** lists the first-level folders and their video counts. The filters and bulk controls operate on the displayed library page.
+- **Duplicates** groups matching file fingerprints or equal-size videos whose durations differ by at most one second. A group can include files connected through another match. The fingerprint covers the first 1 MiB and the file size. Review matches before acting on them.
+- **Check subtitles** opens the next pending video and saves your decision with one click. Clear an override in the player to return a video to automatic classification.
+- **Rename file** keeps the video in the same folder and moves its matching sidecars. The video URL, flags, thumbnails, and playback position are retained.
+- **Export CSV** downloads the whole index regardless of the current filters. Size is in bytes and duration is in seconds.
+- Playback position saves to the server during playback and when seeking or pausing. The browser can fall back to its local position when the server has none.
