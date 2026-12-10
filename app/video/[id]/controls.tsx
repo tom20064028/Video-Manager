@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { labels, overrides, type Override, type Video } from '@/lib/model';
 
@@ -14,22 +14,31 @@ export default function Controls({ id, sidecar, watched, detectedStatus, subtitl
   const router = useRouter();
   const player = useRef<HTMLVideoElement>(null);
   const lastSaved = useRef(-1);
+  const restored = useRef(false);
   const [flags, setFlags] = useState({ watched, subtitleOverride });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const key = 'video-manager:v1:position:' + id;
 
-  function resume(video: HTMLVideoElement) {
+  const resume = useCallback((video: HTMLVideoElement) => {
+    if (restored.current || !Number.isFinite(video.duration)) return;
+    restored.current = true;
     try {
       const position = Number(localStorage.getItem(key));
       if (position > 0 && position < video.duration) video.currentTime = position;
     } catch {
       // Browser storage can be unavailable.
     }
-  }
+  }, [key]);
+
+  const attachPlayer = useCallback((video: HTMLVideoElement | null) => {
+    player.current = video;
+    // Cached metadata may arrive before React attaches the event handlers.
+    if (video && video.readyState >= HTMLMediaElement.HAVE_METADATA) resume(video);
+  }, [resume]);
 
   function savePosition(video: HTMLVideoElement) {
-    if (!Number.isFinite(video.duration)) return;
+    if (!restored.current || !Number.isFinite(video.duration)) return;
     const position = video.ended ? 0 : Math.floor(video.currentTime);
     if (position === lastSaved.current) return;
     lastSaved.current = position;
@@ -67,7 +76,7 @@ export default function Controls({ id, sidecar, watched, detectedStatus, subtitl
   return (
     <div className="player-layout">
       <div className="playback">
-        <video ref={player} controls playsInline preload="metadata" src={`/api/stream/${id}`}
+        <video ref={attachPlayer} controls playsInline preload="metadata" src={`/api/stream/${id}`}
           onLoadedMetadata={(event) => resume(event.currentTarget)}
           onTimeUpdate={(event) => savePosition(event.currentTarget)}
           onPause={(event) => savePosition(event.currentTarget)}
