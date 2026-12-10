@@ -179,7 +179,7 @@ export function getStats() {
 
 export function listTags() {
   return db().prepare(`SELECT DISTINCT value FROM videos, json_each(videos.tags)
-    WHERE root = ? ORDER BY value COLLATE NOCASE`).all(libraryRoot).map((row) => String(row.value));
+    WHERE videos.root = ? ORDER BY value COLLATE NOCASE`).all(libraryRoot).map((row) => String(row.value));
 }
 
 export function saveVideoDetails(id: string, details: { tags?: string[]; rating?: number | null; notes?: string }) {
