@@ -339,3 +339,56 @@ State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
 LISTEN 0      511          0.0.0.0:3001      0.0.0.0:*
 LISTEN 0      511          0.0.0.0:3000      0.0.0.0:*
 ```
+
+## Folder sidebar filter regression
+
+The production browser reproduced the bug on five consecutive sidebar clicks with no reload. The filter form and `VideoGrid` were siblings with the same `params.toString()` key. Each folder change assigned the same new key to both siblings, and React's soft-navigation reconciliation left the previous form in the DOM.
+
+The filter form now renders through a stable client component. Its controlled fields follow the applied URL query and still accept edits before submission. The grid keeps its query key to reset bulk selections on navigation. The sidebar keeps its Next.js links.
+
+### Before the fix
+
+```bash
+TMPDIR="$PWD/.data/browser-tmp" node .data/check-folder-navigation.mjs
+```
+
+```text
+?folder=A  filter forms=2  original node=true  cards=2
+?folder=B  filter forms=3  original node=true  cards=2
+/  filter forms=4  original node=true  cards=4
+?folder=A  filter forms=5  original node=true  cards=2
+?folder=B  filter forms=6  original node=true  cards=2
+```
+
+### After rebuilding and restarting v2
+
+The production build compiled and passed TypeScript checks. The port 3001 process was confirmed to belong to the v2 worktree before it was restarted.
+
+```bash
+NEXT_TELEMETRY_DISABLED=1 npm run build
+NEXT_TELEMETRY_DISABLED=1 npx next start --hostname 0.0.0.0 --port 3001
+TMPDIR="$PWD/.data/browser-tmp" node .data/check-folder-navigation.mjs --fixed
+```
+
+```text
+?folder=A  filter forms=1  original node=true  cards=2
+?folder=B  filter forms=1  original node=true  cards=2
+/  filter forms=1  original node=true  cards=4
+?folder=A  filter forms=1  original node=true  cards=2
+?folder=B  filter forms=1  original node=true  cards=2
+Back, retained query filters, and submitting edited filters passed; no page errors.
+```
+
+```bash
+for route in / '/?folder=A' '/?folder=B'; do
+  count=$(curl -fsS "http://localhost:3001$route" | rg -o '<form[^>]*class="filters"[^>]*>' | wc -l)
+  printf '%s filter forms=%s\n' "$route" "$count"
+  test "$count" -eq 1 || exit 1
+done
+```
+
+```text
+/ filter forms=1
+/?folder=A filter forms=1
+/?folder=B filter forms=1
+```

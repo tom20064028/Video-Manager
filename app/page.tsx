@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getStats, listVideos } from '@/lib/db';
 import { durationText, labels, sizeText, statuses } from '@/lib/model';
+import LibraryFilters from './library-filters';
 import ScanButton from './scan-button';
 import VideoGrid from './video-grid';
 
@@ -68,28 +69,7 @@ export default async function Library({ searchParams }: {
           </nav>
         </aside>
         <section aria-label="Video results">
-          <form key={params.toString()} action="/" className="filters">
-            <label className="search">Search<input name="q" type="search" placeholder="Search by filename" defaultValue={params.get('q') ?? ''} /></label>
-            <label>Folder<select name="folder" defaultValue={folderValue}>
-              <option value="">All folders</option>
-              {stats.folders.map((folder) => <option key={folder} value={folder || '~root'}>{folder || 'Library root'}</option>)}
-            </select></label>
-            <label>Subtitles<select name="subtitle" defaultValue={params.get('subtitle') ?? ''}>
-              <option value="">All statuses</option>
-              {statuses.map((status) => <option key={status} value={status}>{labels[status]}</option>)}
-            </select></label>
-            <label>Watched<select name="watched" defaultValue={params.get('watched') ?? ''}>
-              <option value="">All videos</option><option value="true">Watched</option><option value="false">Unwatched</option>
-            </select></label>
-            <label>Sort by<select name="sort" defaultValue={params.get('sort') ?? 'filename'}>
-              <option value="filename">Filename</option><option value="duration">Duration</option>
-              <option value="size">Size</option><option value="modified">Modified time</option>
-            </select></label>
-            <label>Order<select name="order" defaultValue={params.get('order') ?? 'asc'}>
-              <option value="asc">Ascending</option><option value="desc">Descending</option>
-            </select></label>
-            <button type="submit">Apply</button>
-          </form>
+          <LibraryFilters query={params.toString()} folders={stats.folders} />
 
           <p className="results">{total.toLocaleString()} {total === 1 ? 'video' : 'videos'}</p>
           {items.length === 0 ? <p className="empty">{stats.totalVideos ? 'No videos match these filters.' : 'Scan the library to add your MP4 files.'}</p> : (
