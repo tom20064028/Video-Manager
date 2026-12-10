@@ -127,7 +127,7 @@ export function listVideos(params: URLSearchParams) {
 
 export function getStats() {
   const totals = db().prepare(`SELECT count(*) AS totalVideos, coalesce(sum(size), 0) AS totalSize,
-    coalesce(sum(duration), 0) AS totalDuration FROM videos WHERE root = ?`).get(libraryRoot);
+    coalesce(sum(duration), 0) AS totalDuration, coalesce(sum(watched), 0) AS watched FROM videos WHERE root = ?`).get(libraryRoot);
   const counts = Object.fromEntries(statuses.map((status) => [status, 0]));
   const groups = db().prepare(`SELECT coalesce(subtitleOverride, detectedStatus) AS status, count(*) AS count
     FROM videos WHERE root = ? GROUP BY status`).all(libraryRoot);
@@ -136,9 +136,18 @@ export function getStats() {
     .all(libraryRoot).map((row) => String(row.folder));
   return {
     totalVideos: Number(totals?.totalVideos),
+    watched: Number(totals?.watched),
     totalSize: Number(totals?.totalSize),
     totalDuration: Number(totals?.totalDuration),
     counts,
     folders,
   };
+}
+
+export function getFolderStats() {
+  return db().prepare(`SELECT folder, count(*) AS videos, sum(size) AS bytes
+    FROM videos WHERE root = ? GROUP BY folder ORDER BY folder COLLATE NOCASE`)
+    .all(libraryRoot).map((row) => ({
+      folder: String(row.folder), videos: Number(row.videos), bytes: Number(row.bytes),
+    }));
 }
