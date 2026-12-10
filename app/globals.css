@@ -150,3 +150,22 @@ figcaption { font-size: .65rem; padding-top: .25rem; }
   .poster { transition: none; }
   .video-card:hover .poster { transform: none; }
 }
+
+.bulk-bar, .review-actions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; margin-block: .8rem; }
+.bulk-bar input { min-height: auto; }
+.bulk-bar button:disabled { cursor: default; }
+.selectable-card { position: relative; min-width: 0; }
+.card-select { position: absolute; z-index: 1; top: .45rem; left: .45rem; width: 2rem; height: 2rem; display: grid; place-items: center; background: #111e; border-radius: .35rem; cursor: pointer; }
+.card-select input { width: 1rem; height: 1rem; min-height: auto; accent-color: var(--accent); }
+.duplicate-groups { display: grid; gap: .8rem; margin-top: 1.25rem; }
+.duplicate-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; padding-block: .55rem; border-bottom: 1px solid var(--edge); overflow-wrap: anywhere; }
+.duplicate-list li:last-child { border-bottom: 0; }
+.duplicate-list a, .review-queue a { color: var(--accent); }
+.review-queue { display: grid; gap: .4rem; margin-top: .5rem; overflow-wrap: anywhere; }
+.rename-form { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; margin-top: 1rem; }
+.rename-form label { flex: 0 1 24rem; min-width: 0; }
+.rename-form input { min-width: 0; }
+
+.manage-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-block: 1rem; }
+.button-link { display: inline-flex; align-items: center; padding: .55rem .75rem; border: 1px solid var(--edge); border-radius: .55rem; }
+.button-link:hover { border-color: var(--accent); }

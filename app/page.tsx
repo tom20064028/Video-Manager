@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { getStats, listVideos } from '@/lib/db';
 import { durationText, labels, sizeText, statuses } from '@/lib/model';
 import AppShell from './app-shell';
-import VideoCard from './video-card';
+import VideoGrid from './video-grid';
+import LibraryFilters from './library-filters';
 
 export const dynamic = 'force-dynamic';
 
@@ -76,6 +77,7 @@ export default async function Library({ searchParams }: {
     ['Watched', stats.watchedVideos.toLocaleString()],
     ['Needs visual check', stats.counts['needs-visual-check'].toLocaleString()],
     ['Total size', sizeText(stats.totalSize)],
+    ['Duplicate groups', stats.duplicateGroups.toLocaleString()],
   ];
   const kpis = (
     <dl className="kpi-strip" aria-label="Library statistics">
@@ -106,6 +108,7 @@ export default async function Library({ searchParams }: {
             <h1>Stats</h1>
             {kpis}
             <SubtitleStats stats={stats} />
+            <div className="manage-actions"><a className="button-link" href="/api/export.csv">Export CSV</a></div>
           </section>
         ) : <>
           {kpis}
@@ -122,31 +125,12 @@ export default async function Library({ searchParams }: {
               </Link>;
             })}
           </nav>
-          <form key={params.toString()} action="/" className="filters">
-            <input type="hidden" name="q" value={params.get('q') ?? ''} />
-            <input type="hidden" name="subtitle" value={selected} />
-            <label>Folder<select name="folder" defaultValue={folderValue}>
-              <option value="">All folders</option>
-              {stats.folders.map((folder) => <option key={folder} value={folder || '~root'}>{folder || 'Library root'}</option>)}
-            </select></label>
-            <label>Watched<select name="watched" defaultValue={params.get('watched') ?? ''}>
-              <option value="">All videos</option><option value="true">Watched</option><option value="false">Unwatched</option>
-            </select></label>
-            <label>Sort by<select name="sort" defaultValue={params.get('sort') ?? 'filename'}>
-              <option value="filename">Filename</option><option value="duration">Duration</option>
-              <option value="size">Size</option><option value="modified">Modified time</option>
-            </select></label>
-            <label>Order<select name="order" defaultValue={params.get('order') ?? 'asc'}>
-              <option value="asc">Ascending</option><option value="desc">Descending</option>
-            </select></label>
-            <button type="submit">Apply</button>
-          </form>
+          <LibraryFilters query={params.toString()} folders={stats.folders} />
 
           <p className="results">{total.toLocaleString()} {total === 1 ? 'video' : 'videos'}</p>
           {items.length === 0 ? <p className="empty">{stats.totalVideos ? 'No videos match these filters.' : 'Scan the library to add your MP4 files.'}</p> : (
-            <ul className="video-grid">
-              {items.map((video) => <VideoCard key={video.id} video={video} />)}
-            </ul>
+            <VideoGrid key={params.toString()} videos={items.map(({ id, filename, folder, size, duration, watched, subtitleStatus }) =>
+              ({ id, filename, folder, size, duration, watched, subtitleStatus }))} />
           )}
           {pages > 1 && (
             <nav className="pager" aria-label="Library pages">

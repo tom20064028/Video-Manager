@@ -5,6 +5,8 @@ import { durationText, sizeText } from '@/lib/model';
 import AppShell from '../../app-shell';
 import VideoCard from '../../video-card';
 import Controls from './controls';
+import RenameForm from './rename-form';
+import SampleFrames from '@/app/sample-frames';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,12 +23,13 @@ export default async function Player({ params }: { params: Promise<{ id: string 
       <main className="content player-page">
         <Link href="/" className="back-link">← Back to library</Link>
         <Controls key={id} id={id} sidecar={video.sidecar} watched={video.watched} detectedStatus={video.detectedStatus}
-          subtitleOverride={video.subtitleOverride}
+          subtitleOverride={video.subtitleOverride} lastPosition={video.lastPosition}
           heading={
             <header className="video-heading">
               <h1>{video.filename}</h1>
               <p className="muted">{video.folder || 'Library root'} · {durationText(video.duration)} · {sizeText(video.size)}
                 {video.width && video.height ? ` · ${video.width} × ${video.height}` : ''}</p>
+              <RenameForm id={id} filename={video.filename} />
               <details className="evidence" open>
                 <summary>Subtitle evidence</summary>
                 <ul>
@@ -43,14 +46,7 @@ export default async function Player({ params }: { params: Promise<{ id: string 
             <section className="frames">
               <h2>Sample frames</h2>
               <p className="muted text-sm">Look for subtitles burned into the video.</p>
-              <div className="frames-grid">
-                {[10, 50, 90].map((percent, index) => (
-                  <figure key={percent}>
-                    <img src={`/api/videos/${id}/thumb?n=${index}`} alt={`Video frame at around ${percent}%`} loading="lazy" />
-                    <figcaption>{percent}% · {durationText(video.duration * percent / 100)}</figcaption>
-                  </figure>
-                ))}
-              </div>
+              <SampleFrames id={id} duration={video.duration} />
             </section>
           }
           upNext={

@@ -1,53 +1,92 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { labels, overrides, type Override, type Video } from '@/lib/model';
 
-type Props = Pick<Video, 'id' | 'sidecar' | 'watched' | 'detectedStatus' | 'subtitleOverride'> & {
+type Props = Pick<Video, 'id' | 'sidecar' | 'watched' | 'detectedStatus' | 'subtitleOverride' | 'lastPosition'> & {
   heading: React.ReactNode;
   frames: React.ReactNode;
   upNext: React.ReactNode;
 };
 
-export default function Controls({ id, sidecar, watched, detectedStatus, subtitleOverride, heading, frames, upNext }: Props) {
+export default function Controls({ id, sidecar, watched, detectedStatus, subtitleOverride, lastPosition, heading, frames, upNext }: Props) {
   const router = useRouter();
   const player = useRef<HTMLVideoElement>(null);
   const lastSaved = useRef(-1);
-  const restored = useRef(false);
+  const lastSent = useRef({ seconds: lastPosition, time: 0 });
+  const hasPlayback = useRef(false);
+  const initialized = useRef(false);
   const [flags, setFlags] = useState({ watched, subtitleOverride });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const key = 'video-manager:v1:position:' + id;
 
-  const resume = useCallback((video: HTMLVideoElement) => {
-    if (restored.current || !Number.isFinite(video.duration)) return;
-    restored.current = true;
-    try {
-      const position = Number(localStorage.getItem(key));
-      if (position > 0 && position < video.duration) video.currentTime = position;
-    } catch {
-      // Browser storage can be unavailable.
+  useEffect(() => {
+    const video = player.current;
+    if (!video) return;
+    function resume() {
+      if (initialized.current) return;
+      initialized.current = true;
+      let position = lastPosition;
+      if (position === null) {
+        try {
+          position = Number(localStorage.getItem(key));
+        } catch {
+          // Browser storage can be unavailable.
+        }
+      }
+      if (video && position !== null && position > 0 && position < video.duration) {
+        video.currentTime = position;
+      }
     }
-  }, [key]);
+    if (video.readyState >= HTMLMediaElement.HAVE_METADATA) resume();
+    else video.addEventListener('loadedmetadata', resume, { once: true });
+    return () => video.removeEventListener('loadedmetadata', resume);
+  }, [key, lastPosition]);
 
-  const attachPlayer = useCallback((video: HTMLVideoElement | null) => {
-    player.current = video;
-    // Cached metadata may arrive before React attaches the event handlers.
-    if (video && video.readyState >= HTMLMediaElement.HAVE_METADATA) resume(video);
-  }, [resume]);
-
-  function savePosition(video: HTMLVideoElement) {
-    if (!restored.current || !Number.isFinite(video.duration)) return;
-    const position = video.ended ? 0 : Math.floor(video.currentTime);
-    if (position === lastSaved.current) return;
-    lastSaved.current = position;
-    try {
-      localStorage.setItem(key, String(position));
-    } catch {
-      // Playback remains available without storage.
+  const savePosition = useCallback((video: HTMLVideoElement, immediate = false) => {
+    if (!hasPlayback.current || !Number.isFinite(video.duration)) return;
+    const seconds = video.ended ? 0 : Math.floor(video.currentTime * 10) / 10;
+    const localSeconds = Math.floor(seconds);
+    if (localSeconds !== lastSaved.current) {
+      lastSaved.current = localSeconds;
+      try {
+        localStorage.setItem(key, String(seconds));
+      } catch {
+        // Server persistence works independently of local storage.
+      }
     }
-  }
+    const now = Date.now();
+    if (seconds === lastSent.current.seconds || (!immediate && now - lastSent.current.time < 5000)) return;
+    lastSent.current = { seconds, time: now };
+    void fetch(`/api/videos/${id}/position`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ position: seconds }),
+      keepalive: true,
+    }).then((response) => {
+      if (!response.ok) throw new Error('Could not save playback position');
+    }).catch(() => {
+      if (lastSent.current.time === now) lastSent.current.seconds = null;
+    });
+  }, [id, key]);
+
+  useEffect(() => {
+    const video = player.current;
+    if (!video) return;
+    const flush = () => savePosition(video, true);
+    const flushWhenHidden = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', flushWhenHidden);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', flushWhenHidden);
+      flush();
+    };
+  }, [savePosition]);
 
   async function save(patch: Partial<typeof flags>) {
     const previous = flags;
@@ -76,11 +115,13 @@ export default function Controls({ id, sidecar, watched, detectedStatus, subtitl
   return (
     <div className="player-layout">
       <div className="playback">
-        <video ref={attachPlayer} controls playsInline preload="metadata" src={`/api/stream/${id}`}
-          onLoadedMetadata={(event) => resume(event.currentTarget)}
+        <video ref={player} controls playsInline preload="metadata" src={`/api/stream/${id}`}
+          onPlay={() => { hasPlayback.current = true; }}
+          onSeeking={() => { hasPlayback.current = true; }}
+          onSeeked={(event) => savePosition(event.currentTarget, true)}
           onTimeUpdate={(event) => savePosition(event.currentTarget)}
-          onPause={(event) => savePosition(event.currentTarget)}
-          onEnded={(event) => savePosition(event.currentTarget)}>
+          onPause={(event) => savePosition(event.currentTarget, true)}
+          onEnded={(event) => savePosition(event.currentTarget, true)}>
           {sidecar && <track kind="subtitles" label={sidecar} src={`/api/videos/${id}/subtitle`} default />}
         </video>
         <label className="speed">Playback speed<select defaultValue="1" onChange={(event) => {

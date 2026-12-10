@@ -2,20 +2,32 @@ import Link from 'next/link';
 import type { getStats } from '@/lib/db';
 import ScanButton from './scan-button';
 
+import LibrarySearch from './library-search';
+
 type Props = {
   children: React.ReactNode;
   stats: ReturnType<typeof getStats>;
   params?: URLSearchParams;
-  active?: 'Library' | 'Folders' | 'Check subtitles' | 'Stats';
+  active?: 'Library' | 'Folders' | 'Check subtitles' | 'Duplicates' | 'Stats';
 };
 
 export default function AppShell({ children, stats, params, active }: Props) {
   const links = [
     ['Library', '/'],
     ['Folders', '/?view=folders'],
-    ['Check subtitles', '/?subtitle=needs-visual-check'],
+    ['Check subtitles', '/check-subtitles'],
+    ['Duplicates', '/duplicates'],
     ['Stats', '/?view=stats'],
   ];
+
+  function folderUrl(folder?: string) {
+    const query = new URLSearchParams(params);
+    query.delete('page');
+    query.delete('view');
+    if (folder === undefined) query.delete('folder');
+    else query.set('folder', folder || '~root');
+    return query.size ? '/?' + query : '/';
+  }
 
   return (
     <div className="app-shell">
@@ -31,8 +43,11 @@ export default function AppShell({ children, stats, params, active }: Props) {
         </nav>
         <nav className="folder-nav" aria-label="Library folders">
           <h2>Folders</h2>
+          <Link href={folderUrl()} aria-current={!params?.get('folder') ? 'page' : undefined}>
+            <span>All folders</span><small>{stats.totalVideos}</small>
+          </Link>
           {stats.folderCounts.map(({ folder, count }) => (
-            <Link key={folder} href={'/?' + new URLSearchParams({ folder: folder || '~root' })}
+            <Link key={folder} href={folderUrl(folder)}
               aria-current={params?.get('folder') === (folder || '~root') ? 'page' : undefined}>
               <span>{folder || 'Library root'}</span><small>{count}</small>
             </Link>
@@ -41,14 +56,7 @@ export default function AppShell({ children, stats, params, active }: Props) {
       </aside>
       <div className="workspace">
         <header className="topbar">
-          <form action="/" role="search" className="search-form" key={params?.toString()}>
-            {params && [...params].filter(([name]) => !['q', 'page', 'view'].includes(name)).map(([name, value]) => (
-              <input type="hidden" key={name} name={name} value={value} />
-            ))}
-            <input className="search-pill" type="search" name="q" aria-label="Search by filename"
-              placeholder="Search by filename" defaultValue={params?.get('q') ?? ''} />
-            <button type="submit">Search</button>
-          </form>
+          <LibrarySearch query={params?.toString() ?? ''} />
         </header>
         {children}
       </div>

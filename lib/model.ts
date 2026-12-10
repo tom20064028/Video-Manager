@@ -27,6 +27,8 @@ export interface Video {
   videoCodec: string | null;
   audioCodec: string | null;
   modified: number;
+  fileHash: string | null;
+  lastPosition: number | null;
   detectedStatus: DetectedStatus;
   evidence: { streams: Stream[]; sidecars: string[] };
   sidecar: string | null;

@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { durationText, labels, sizeText, type Video } from '@/lib/model';
 
-export default function VideoCard({ video }: { video: Video }) {
+export default function VideoCard({ video, selection }: { video: Pick<Video, 'id' | 'filename' | 'folder' | 'size' | 'duration' | 'watched' | 'subtitleStatus'>; selection?: React.ReactNode }) {
   return (
-    <li>
+    <li className={selection ? 'selectable-card' : undefined}>
+      {selection}
       <Link className="video-card" href={'/video/' + video.id} prefetch={false}>
         <div className="poster">
           <img src={`/api/videos/${video.id}/thumb?n=1`} alt="" loading="lazy" />
